@@ -104,6 +104,21 @@ textarea { width: 100%; min-height: 70px; }
 #controls label { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .row-label { width: 100%; font-size: 11px; font-weight: 600; color: var(--ink-3);
              letter-spacing: 3px; margin-bottom: -4px; }
+#controls .quick-row { margin: 6px 0 14px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg-btn { padding: 8px 16px; border-radius: 999px; font-size: 13px;
+           color: var(--ink-2); background: var(--surface); border: 1px solid var(--border); }
+.seg-btn:hover { border-color: var(--primary); color: var(--primary); }
+.seg-btn.active { background: var(--primary); border-color: var(--primary); color: #fbf6e9; }
+.more { border-top: 1px solid var(--border); }
+.more summary { list-style: none; cursor: pointer; padding: 12px 2px; display: flex;
+                align-items: center; gap: 10px; flex-wrap: wrap;
+                font-size: 13px; color: var(--ink); }
+.more summary::-webkit-details-marker { display: none; }
+.more .more-hint { margin-left: auto; text-align: right; font-size: 11.5px; color: var(--ink-3); }
+.more .chev { color: var(--ink-3); transition: transform .15s ease; flex: none; }
+.more[open] .chev { transform: rotate(180deg); }
+.more-body { padding: 2px 0 10px; }
 
 /* ---------- 预警徽标 ---------- */
 .badge { display: inline-flex; align-items: center; border-radius: 999px; font-size: 12px;
@@ -121,6 +136,10 @@ textarea { width: 100%; min-height: 70px; }
 
 /* ---------- 结果表格（PC） ---------- */
 #result-meta { font-size: 13px; color: var(--ink-2); letter-spacing: .5px; margin: 18px 4px 0; }
+.sort-bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 6px 4px 10px;
+            font-size: 12px; color: var(--ink-2); }
+.sort-bar label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#sort-note { color: var(--ink-3); }
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius);
               box-shadow: var(--shadow); background: var(--surface); margin-top: 10px; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
@@ -212,6 +231,7 @@ td svg, .cc-daily svg, .cc-meta svg { vertical-align: -2.5px; margin: 0 1px; }
                      padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
 #travel-list > div:last-child { border-bottom: none; }
 #travel-list b { min-width: 64px; }
+.travel-ov { color: var(--primary) !important; }
 #travel-list label { display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
 
 /* ---------- 图表 ---------- */
@@ -449,56 +469,82 @@ body[data-theme="dopa"] #toast.err { background: #ff07da; color: #fff; border-co
 </section>
 
 <section id="controls" class="panel">
-  <div class="row">
-    <span class="row-label">日 期 范 围</span>
-    <div class="range-wrap disabled" id="date-slider">
-      <div class="range-track"></div>
-      <div class="range-fill" id="range-fill"></div>
-      <input type="range" id="range-a" min="0" max="0" step="1" aria-label="开始日期">
-      <input type="range" id="range-b" min="0" max="0" step="1" aria-label="结束日期">
-      <div class="range-ticks" id="range-ticks"></div>
+  <div class="quick-block">
+    <div class="row quick-row">
+      <span class="row-label">去 哪 天</span>
+      <div class="seg" id="quick-days">
+        <button type="button" class="seg-btn" id="btn-this-weekend">本周末</button>
+        <button type="button" class="seg-btn" id="btn-next-weekend">下周末</button>
+        <button type="button" class="seg-btn" id="btn-next-holiday">下个假期</button>
+        <button type="button" class="seg-btn" id="btn-custom-date">自定义</button>
+      </div>
+      <span class="warn-text hidden" id="holiday-hint"></span>
     </div>
-    <input type="date" id="date-from" class="hidden">
-    <input type="date" id="date-to" class="hidden">
-    <button id="btn-this-weekend">本周末</button>
-    <button id="btn-next-weekend" class="hidden">下周末</button>
-    <button id="btn-next-holiday" class="hidden">下个法定节假日</button>
-    <span class="warn-text hidden" id="holiday-hint"></span>
-    <span class="range-note" id="range-note">数据加载后显示可筛选的日期范围</span>
+    <div class="row quick-row">
+      <span class="row-label">要 什 么 天 气</span>
+      <div class="seg" id="quick-rain">
+        <button type="button" class="seg-btn" data-rain="1">只接受无雨</button>
+        <button type="button" class="seg-btn" data-rain="2">小雨可以</button>
+        <button type="button" class="seg-btn" data-rain="3">中雨也行</button>
+        <button type="button" class="seg-btn" data-rain="">不限</button>
+      </div>
+    </div>
   </div>
-  <div class="row">
-    <span class="row-label">筛 选 条 件</span>
-    <label>雨天接受度
-      <select id="max-rain">
-        <option value="">不限</option>
-        <option value="1">1 只接受无雨</option>
-        <option value="2">2 小雨可以</option>
-        <option value="3">3 中雨也行</option>
-        <option value="4">4 不限</option>
-      </select></label>
-    <label>白天 ≤ <input type="number" id="max-day" placeholder="°C"></label>
-    <label>夜间 ≥ <input type="number" id="min-night" placeholder="°C"></label>
-    <label id="need-label">至少 <input type="number" id="need" min="1" placeholder="全部"> 天达标</label>
-    <label><input type="checkbox" id="win-mode"> 连游 <input type="number" id="win-days" min="2" max="7" value="3" style="width:56px"> 天最优窗口</label>
-    <span class="warn-text hidden" id="win-note"></span>
-    <label><input type="number" id="travel-hours" step="0.5" min="0" placeholder="X"> 小时圈内
-      <select id="travel-mode">
-        <option value="any">任一方式</option>
-        <option value="train">高铁</option>
-        <option value="flight">飞机</option>
-        <option value="drive">自驾</option>
-      </select></label>
-  </div>
-  <div class="row">
-    <span class="row-label">操 作</span>
-    <button id="btn-refresh">重新抓取</button>
-    <button id="btn-share">复制分享链接</button>
-    <button id="btn-copy-text">复制文本汇总</button>
-    <button id="btn-csv">导出 CSV</button>
-    <button id="btn-cities">城市管理</button>
-    <button id="btn-travel">出行数据</button>
-    <button id="btn-chart">温度走势</button>
-  </div>
+  <details class="more" id="more-filters">
+    <summary>更多筛选 <span class="more-hint">温度 · 达标天数 · 连游 · 小时圈 · 自定义日期</span><span class="chev">⌄</span></summary>
+    <div class="more-body">
+      <div class="row">
+        <span class="row-label">日 期 范 围</span>
+        <div class="range-wrap disabled" id="date-slider">
+          <div class="range-track"></div>
+          <div class="range-fill" id="range-fill"></div>
+          <input type="range" id="range-a" min="0" max="0" step="1" aria-label="开始日期">
+          <input type="range" id="range-b" min="0" max="0" step="1" aria-label="结束日期">
+          <div class="range-ticks" id="range-ticks"></div>
+        </div>
+        <input type="date" id="date-from">
+        <input type="date" id="date-to">
+        <span class="range-note" id="range-note">数据加载后显示可筛选的日期范围</span>
+      </div>
+      <div class="row">
+        <span class="row-label">筛 选 条 件</span>
+        <label>雨天接受度
+          <select id="max-rain">
+            <option value="">不限</option>
+            <option value="1">1 只接受无雨</option>
+            <option value="2">2 小雨可以</option>
+            <option value="3">3 中雨也行</option>
+            <option value="4">4 不限</option>
+          </select></label>
+        <label>白天 ≤ <input type="number" id="max-day" placeholder="°C"></label>
+        <label>夜间 ≥ <input type="number" id="min-night" placeholder="°C"></label>
+        <label id="need-label">至少 <input type="number" id="need" min="1" placeholder="全部"> 天达标</label>
+        <label><input type="checkbox" id="win-mode"> 连游 <input type="number" id="win-days" min="2" max="7" value="3" style="width:56px"> 天最优窗口</label>
+        <span class="warn-text hidden" id="win-note"></span>
+        <label>高铁 ≤ <input type="number" id="travel-hours" step="0.5" min="0" placeholder="X"> 小时（可选硬筛选）
+          <select id="travel-mode">
+            <option value="train">高铁</option>
+            <option value="any">任一方式</option>
+            <option value="flight">飞机</option>
+            <option value="drive">自驾</option>
+          </select></label>
+      </div>
+    </div>
+  </details>
+  <details class="more" id="more-actions">
+    <summary>更多操作 <span class="more-hint">抓取 · 分享 · 导出 · 城市管理 · 温度走势</span><span class="chev">⌄</span></summary>
+    <div class="more-body">
+      <div class="row">
+        <button id="btn-refresh">重新抓取</button>
+        <button id="btn-share">复制分享链接</button>
+        <button id="btn-copy-text">复制文本汇总</button>
+        <button id="btn-csv">导出 CSV</button>
+        <button id="btn-cities">城市管理</button>
+        <button id="btn-travel">出行数据</button>
+        <button id="btn-chart">温度走势</button>
+      </div>
+    </div>
+  </details>
 </section>
 
 <section id="city-panel" class="panel hidden">
@@ -516,17 +562,23 @@ body[data-theme="dopa"] #toast.err { background: #ff07da; color: #fff; border-co
 </section>
 
 <section id="travel-panel" class="panel hidden">
-  <h2>出行时长 · 小时，可留空</h2>
-  <div class="row" style="display:flex;gap:8px;margin:6px 0">
+  <h2>出行时长 · 上海出发 · 高铁小时数</h2>
+  <div class="row" style="display:flex;gap:8px;margin:6px 0;flex-wrap:wrap">
     <button id="travel-export">导出 JSON</button>
     <button id="travel-import">导入 JSON</button>
+    <button id="travel-reset">恢复预置</button>
   </div>
+  <p class="meta">预置值为上海出发高铁预估时长（待调研校准）；留空表示无数据。你的修改自动保存，优先于预置值。</p>
   <textarea id="travel-text" class="hidden" placeholder='{"杭州":{"train":1,"drive":3}}'></textarea>
   <div id="travel-list"></div>
 </section>
 
 <section id="result">
   <p class="meta" id="result-meta"></p>
+  <div class="sort-bar">
+    <span id="sort-note"></span>
+    <label><input type="checkbox" id="hot-sort"> 避开高温优先 · 夏天开启</label>
+  </div>
   <div class="table-wrap">
   <table id="summary">
     <thead><tr>
@@ -558,7 +610,22 @@ body[data-theme="dopa"] #toast.err { background: #ff07da; color: #fff; border-co
 'use strict';
 /* ================= 常量与工具 ================= */
 const DEFAULT_CITIES = ["上海","南京","温岭","台州","景德镇","建德","嘉兴","无锡","苏州","桐乡",
-  "湖州","杭州","南通","镇江","绍兴","桐庐","广德","富阳","安吉","滁州","扬州","宁波","宜兴","丽水","青岛","烟台"];
+  "湖州","杭州","南通","镇江","绍兴","桐庐","广德","富阳","安吉","滁州","扬州","宁波","宜兴","丽水","青岛","烟台",
+  "常州","溧阳","德清","淳安","临海","天台","仙居","舟山","诸暨","黄山"];
+/* 上海出发 · 高铁时长预估值（小时），待调研校准。用户修改存本地并优先于此处 */
+const DEFAULT_TRAVEL = {
+  "上海": { train: 0 }, "苏州": { train: 0.5 }, "嘉兴": { train: 0.5 }, "无锡": { train: 0.7 },
+  "桐乡": { train: 0.7 }, "德清": { train: 0.8 }, "湖州": { train: 0.9 }, "杭州": { train: 1 },
+  "常州": { train: 1 }, "富阳": { train: 1 },
+  "绍兴": { train: 1.3 }, "镇江": { train: 1.3 }, "桐庐": { train: 1.3 }, "建德": { train: 1.5 },
+  "宜兴": { train: 1.5 }, "溧阳": { train: 1.5 }, "安吉": { train: 1.5 }, "南通": { train: 1.5 },
+  "滁州": { train: 1.5 }, "南京": { train: 1.7 }, "诸暨": { train: 1.7 }, "广德": { train: 1.7 },
+  "扬州": { train: 1.8 },
+  "宁波": { train: 2 }, "临海": { train: 2.3 }, "丽水": { train: 2.5 }, "淳安": { train: 2.5 },
+  "台州": { train: 2.5 }, "黄山": { train: 2.5 }, "天台": { train: 2.7 }, "温岭": { train: 2.8 },
+  "仙居": { train: 3 }, "景德镇": { train: 3 },
+  "舟山": { train: 3.5 }, "青岛": { train: 5.5 }, "烟台": { train: 6.5 },
+};
 const RAIN_LABELS = ["☀️ 无雨", "🌦 小雨", "🌧 中雨", "⛈ 大到暴雨"];
 const RAIN_ICONS = ["☀️", "🌦", "🌧", "⛈"];
 const RAIN_TEXT = ["无雨", "小雨", "中雨", "大到暴雨"];
@@ -696,7 +763,7 @@ function setTheme(t) {
   if (DATA) renderAll();
 }
 const WEEKDAYS = ["周日","周一","周二","周三","周四","周五","周六"];
-const LS = { cities: "wq_cities", filters: "wq_filters", travel: "wq_travel", snap: "wq_snapshots", theme: "wq_theme" };
+const LS = { cities: "wq_cities", filters: "wq_filters", travel: "wq_travel", snap: "wq_snapshots", theme: "wq_theme", hotSort: "wq_hotsort" };
 
 const $ = id => document.getElementById(id);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
@@ -734,7 +801,21 @@ const rowRainTier = d => Math.max(textRainTier(d.dayInfo), textRainTier(d.nightI
 let STATIONS = {};          // 站点缓存
 let HOLIDAYS = {};          // 节假日映射
 let CITIES = lsGet(LS.cities, DEFAULT_CITIES.slice());   // 选中城市（有序）
-let TRAVEL = lsGet(LS.travel, {});                       // 出行时长元数据
+let TRAVEL_OVERRIDES = lsGet(LS.travel, {}) || {};       // 用户修改（null = 显式清空，不回退预置）
+function computeTravel() {
+  const out = {};
+  const names = new Set([...Object.keys(DEFAULT_TRAVEL), ...Object.keys(TRAVEL_OVERRIDES)]);
+  for (const name of names) {
+    const merged = { ...(DEFAULT_TRAVEL[name] || {}) };
+    const ov = TRAVEL_OVERRIDES[name] || {};
+    for (const m of ["train","flight","drive"])
+      if (Object.prototype.hasOwnProperty.call(ov, m)) merged[m] = ov[m];
+    out[name] = merged;
+  }
+  return out;
+}
+let TRAVEL = computeTravel();                            // 预置 + 本地覆盖的合并视图
+let HOT_SORT = lsGet(LS.hotSort, false) === true;        // 夏天避高温排序，默认关
 let DATA = null;            // {fetchedAt, source, cities: Map, errors: [], alarmsFailed}
 let chart = null;
 let LAST_DIFF = null;       // {"city|date": "worse"|"better"}
@@ -751,9 +832,9 @@ function readFilters() {
 }
 function applyFilters(f) {
   $("date-from").value = f.from || ""; $("date-to").value = f.to || "";
-  $("max-rain").value = f.rain || ""; $("max-day").value = f.maxday || "";
+  $("max-rain").value = f.rain !== undefined ? f.rain : "1"; $("max-day").value = f.maxday || "";
   $("min-night").value = f.minnight || ""; $("need").value = f.need || "";
-  $("travel-hours").value = f.hours || ""; $("travel-mode").value = f.mode || "any";
+  $("travel-hours").value = f.hours || ""; $("travel-mode").value = f.mode || "train";
   $("win-mode").checked = f.win === "1" || f.win === true;
   $("win-days").value = f.wind || "3";
   syncWinMode();
@@ -926,6 +1007,24 @@ function weekendRange(weeksAhead) {
   return { from: iso(sat), to: iso(sun) };
 }
 function setRange(r) { $("date-from").value = r.from; $("date-to").value = r.to; onFilterChange(); }
+function syncRainQuick() {
+  const val = $("max-rain").value;
+  document.querySelectorAll("#quick-rain button").forEach(b => {
+    b.classList.toggle("active", b.dataset.rain === val || (val === "4" && b.dataset.rain === ""));
+  });
+}
+function syncQuickDays(activeId) {
+  document.querySelectorAll("#quick-days button").forEach(b => b.classList.toggle("active", b.id === activeId));
+}
+function syncQuickDaysFromRange() {
+  const from = $("date-from").value, to = $("date-to").value;
+  if (!from || !to) return syncQuickDays(null);
+  const w0 = weekendRange(0), w1 = weekendRange(1);
+  if (from === w0.from && to === w0.to) return syncQuickDays("btn-this-weekend");
+  if (from === w1.from && to === w1.to) return syncQuickDays("btn-next-weekend");
+  if (holidayRanges().some(h => h.from === from && h.to === to)) return syncQuickDays("btn-next-holiday");
+  syncQuickDays(null);
+}
 
 /* ================= 日期范围滑块 ================= */
 let RANGE_DATES = [];
@@ -996,7 +1095,7 @@ function currentCriteria() {
     maxRain: f.rain === "" || f.rain === "4" ? null : parseInt(f.rain) - 1,
     maxDay: num(f.maxday), minNight: num(f.minnight),
     need: f.need === "" ? null : parseInt(f.need),
-    hours: num(f.hours), mode: f.mode || "any",
+    hours: num(f.hours), mode: f.mode || "train",
     win: f.win === "1" || f.win === true, winDays: parseInt(f.wind) || 3,
   };
 }
@@ -1011,6 +1110,15 @@ function travelOk(name, c) {
   const t = TRAVEL[name]; if (!t) return false;
   const modes = c.mode === "any" ? ["train","flight","drive"] : [c.mode];
   return modes.some(m => typeof t[m] === "number" && t[m] <= c.hours);
+}
+function travelVal(name) {
+  const v = TRAVEL[name] && TRAVEL[name].train;
+  return typeof v === "number" ? v : Infinity;
+}
+function baseCmp(a, b) {
+  const r = b.ok - a.ok || a.worst - b.worst || travelVal(a.name) - travelVal(b.name);
+  if (r) return r;
+  return HOT_SORT ? ((a.dayHi ?? 999) - (b.dayHi ?? 999)) : 0;
 }
 function summarize() {
   const c = currentCriteria();
@@ -1044,13 +1152,15 @@ function summarize() {
       totalPrecip: present.reduce((s, d) => s + (d.precip || 0), 0),
     });
   }
-  // 达标天数多→少, 综合雨况好→差, 白天最高温低→高 (温度缺失的排最后)
-  summaries.sort((a, b) => b.ok - a.ok || a.worst - b.worst || (a.dayHi ?? 999) - (b.dayHi ?? 999));
+  // 达标天数多→少, 综合雨况好→差, 高铁时长短→长, 白天温度仅在开启高温排序时作为末级
+  summaries.sort(baseCmp);
   return { summaries, days, need, winShort, total: DATA.cities.size, filteredCount: filtered.length };
 }
 /* 连游模式：在日期范围内滑动扫描连续 N 天窗口，每城取最优窗口，再按窗口质量排序 */
 function winCmp(a, b) {
-  return b.ok - a.ok || a.worst - b.worst || a.totalPrecip - b.totalPrecip || a.dayHi - b.dayHi;
+  const r = b.ok - a.ok || a.worst - b.worst || a.totalPrecip - b.totalPrecip || travelVal(a.name) - travelVal(b.name);
+  if (r) return r;
+  return HOT_SORT ? a.dayHi - b.dayHi : 0;
 }
 function summarizeWindows(c, days) {
   const N = c.winDays;
@@ -1092,9 +1202,8 @@ function summarizeWindows(c, days) {
       totalPrecip: best.totalPrecip,
     });
   }
-  // 与固定范围模式同一口径：达标天数→最差天雨况→总降水→白天最高温
-  summaries.sort((a, b) => b.ok - a.ok || a.worst - b.worst
-    || a.totalPrecip - b.totalPrecip || (a.dayHi ?? 999) - (b.dayHi ?? 999));
+  // 与固定范围模式同一口径，统一走 winCmp
+  summaries.sort(winCmp);
   return { summaries, days, need: null, win: N, total: DATA.cities.size, filteredCount: filtered.length };
 }
 
@@ -1167,13 +1276,10 @@ function fmtRange(lo, hi) {
   return `${lo.toFixed(0)}~${hi.toFixed(0)}°C`;
 }
 function fmtTemp(v) { return v === null || v === undefined ? "—" : `${v}°`; }
-function fmtTravel(name) {
-  const t = TRAVEL[name]; if (!t) return "";
-  const parts = [];
-  if (typeof t.train === "number") parts.push(`高铁${t.train}h`);
-  if (typeof t.flight === "number") parts.push(`飞机${t.flight}h`);
-  if (typeof t.drive === "number") parts.push(`自驾${t.drive}h`);
-  return parts.join(" ");
+function fmtTravel(name, dash) {
+  const t = TRAVEL[name];
+  if (!t || typeof t.train !== "number") return dash ? "—" : "";
+  return t.train === 0 ? "本地" : `高铁 ${t.train}h`;
 }
 function alarmBadges(cd) {
   if (!cd.alarms.length) return "";
@@ -1206,7 +1312,7 @@ function renderTable(res) {
       `<td>${fmtRange(s.nightLo, s.nightHi)}</td>` +
       `<td>${s.totalPrecip.toFixed(1)}mm</td>` +
       `<td>${cd.publishTime || "—"}</td>` +
-      `<td>${fmtTravel(s.name)}</td>` +
+      `<td>${fmtTravel(s.name, true)}</td>` +
       `<td>${alarmBadges(cd)}</td>`;
     const dr = document.createElement("tr"); dr.className = "detail-row hidden";
     dr.innerHTML = `<td colspan="10">${detailHtml(cd)}</td>`;
@@ -1219,6 +1325,7 @@ function renderTable(res) {
     (res.winShort ? ` · ⚠️ 连游 ${res.winShort} 天需要至少 ${res.winShort} 天的日期范围，已按固定范围模式计算` : "") +
     (!res.win && res.days.length ? ` (${mmdd(res.days[0])}~${mmdd(res.days[res.days.length-1])}, 至少 ${res.need}/${res.days.length} 天达标)` : "") +
     ` · 点击城市展开详情`;
+  $("sort-note").textContent = `排序：达标天数 → 综合雨况 → 高铁时长` + (HOT_SORT ? " → 白天温度低优先" : "");
   renderCards(res);
 }
 /* 移动端城市卡片（与表格数据一致，窄屏时由 CSS 切换显示） */
@@ -1283,6 +1390,10 @@ function detailHtml(cd) {
   if (cd.sunrise) parts.push(`日出 ${cd.sunrise.slice(11)} / 日落 ${cd.sunset.slice(11)}`);
   if (cd.realPublishTime) parts.push(`实况发布 ${cd.realPublishTime}`);
   let html = `<div>${esc(cd.province)} · ${esc(cd.name)}（${esc(cd.code)}）｜ ${parts.join(" ｜ ")}</div>`;
+  const tv = TRAVEL[cd.name] || {};
+  const modes = ["train","flight","drive"].filter(m => typeof tv[m] === "number")
+    .map(m => `${{ train: "高铁", flight: "飞机", drive: "自驾" }[m]} ${tv[m]}h`).join(" · ");
+  if (modes) html += `<div style="margin-top:4px">出行时长（上海出发）：${modes}</div>`;
   html += `<div class="daystrip">` + cd.days.map(d => {
     const tip = `${mmdd(d.date)} ${esc(d.dayInfo)}${fmtTemp(d.dayTemp)}/${esc(d.nightInfo)}${fmtTemp(d.nightTemp)} ${esc(d.dayWindD)}${esc(d.dayWindP)} 降水${d.precip}mm`;
     return `<div class="dcell" title="${tip}">` +
@@ -1419,14 +1530,18 @@ function renderTravelPanel() {
     const t = TRAVEL[name] || {};
     const row = document.createElement("div");
     row.style.margin = "4px 0";
-    row.innerHTML = `<b>${name}</b> ` + ["train","flight","drive"].map(m =>
-      ` <label>${{ train: "高铁", flight: "飞机", drive: "自驾" }[m]}<input type="number" step="0.5" min="0" style="width:64px" data-city="${name}" data-mode="${m}" value="${typeof t[m] === "number" ? t[m] : ""}"></label>`).join("");
+    const ov = TRAVEL_OVERRIDES[name] || {};
+    row.innerHTML = `<b>${name}</b> ` + ["train","flight","drive"].map(m => {
+      const changed = Object.prototype.hasOwnProperty.call(ov, m);
+      return ` <label class="${changed ? "travel-ov" : ""}" title="${changed ? "已修改，恢复预置可清除" : "预置值"}">${{ train: "高铁", flight: "飞机", drive: "自驾" }[m]}<input type="number" step="0.5" min="0" style="width:64px" data-city="${name}" data-mode="${m}" value="${typeof t[m] === "number" ? t[m] : ""}"></label>`;
+    }).join("");
     row.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
       const c = inp.dataset.city, m = inp.dataset.mode;
-      if (!TRAVEL[c]) TRAVEL[c] = {};
-      if (inp.value === "") delete TRAVEL[c][m]; else TRAVEL[c][m] = parseFloat(inp.value);
-      if (!Object.keys(TRAVEL[c]).length) delete TRAVEL[c];
-      lsSet(LS.travel, TRAVEL);
+      if (!TRAVEL_OVERRIDES[c]) TRAVEL_OVERRIDES[c] = {};
+      TRAVEL_OVERRIDES[c][m] = inp.value === "" ? null : parseFloat(inp.value);
+      lsSet(LS.travel, TRAVEL_OVERRIDES);
+      TRAVEL = computeTravel();
+      if (DATA) renderAll();
     }));
     box.appendChild(row);
   }
@@ -1587,6 +1702,8 @@ function renderAll() {
 }
 function onFilterChange() {
   lsSet(LS.filters, readFilters());
+  syncRainQuick();
+  syncQuickDaysFromRange();
   if (DATA) { if (RANGE_DATES.length) syncSliderFromInputs(); renderAll(); }
 }
 
@@ -1601,6 +1718,24 @@ function bindEvents() {
   $("btn-refresh").addEventListener("click", refresh);
   $("btn-this-weekend").addEventListener("click", () => setRange(weekendRange(0)));
   $("btn-next-weekend").addEventListener("click", () => setRange(weekendRange(1)));
+  $("hot-sort").addEventListener("change", e => {
+    HOT_SORT = e.target.checked;
+    lsSet(LS.hotSort, HOT_SORT);
+    if (DATA) renderAll();
+    toast(HOT_SORT ? "已开启避高温排序" : "已关闭避高温排序");
+  });
+  $("quick-rain").addEventListener("click", e => {
+    const b = e.target.closest("button[data-rain]");
+    if (!b) return;
+    $("max-rain").value = b.dataset.rain;
+    onFilterChange();
+  });
+  $("btn-custom-date").addEventListener("click", () => {
+    const d = $("more-filters");
+    d.open = true;
+    d.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("date-from").focus({ preventScroll: true });
+  });
   $("btn-next-holiday").addEventListener("click", () => {
     const h = nextHoliday();
     if (h) setRange(h); else toast("假期数据待更新，暂无法使用", true);
@@ -1666,9 +1801,16 @@ function bindEvents() {
       const j = JSON.parse(ta.value);
       for (const [c, t] of Object.entries(j))
         for (const m of Object.keys(t)) if (!["train","flight","drive"].includes(m)) delete t[m];
-      TRAVEL = j; lsSet(LS.travel, TRAVEL);
-      ta.classList.add("hidden"); renderTravelPanel(); toast("已导入出行数据");
+      TRAVEL_OVERRIDES = j; lsSet(LS.travel, TRAVEL_OVERRIDES);
+      TRAVEL = computeTravel();
+      ta.classList.add("hidden"); renderTravelPanel(); if (DATA) renderAll(); toast("已导入出行数据");
     } catch { toast("JSON 格式错误", true); }
+  });
+  $("travel-reset").addEventListener("click", () => {
+    TRAVEL_OVERRIDES = {}; TRAVEL = computeTravel();
+    localStorage.removeItem(LS.travel);
+    renderTravelPanel(); if (DATA) renderAll();
+    toast("已恢复预置时长（上海出发）");
   });
   // 温度走势
   $("btn-chart").addEventListener("click", () => {
@@ -1680,6 +1822,7 @@ function bindEvents() {
 }
 async function init() {
   bindEvents();
+  $("hot-sort").checked = HOT_SORT;
   THEME = lsGet(LS.theme, "ukiyo");
   if (!THEME_DEFS[THEME]) THEME = "ukiyo";
   document.body.dataset.theme = THEME;
@@ -1710,6 +1853,8 @@ async function init() {
       [4, 5].includes(new Date().getDay()) ? weekendRange(0) : null;
     if (r) { $("date-from").value = r.from; $("date-to").value = r.to; }
   }
+  syncRainQuick();
+  syncQuickDaysFromRange();
   try {
     STATIONS = await (await fetch("stations.json")).json();
   } catch (e) {
